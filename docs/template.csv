@@ -1,0 +1,5 @@
+order_id,customer,date,product,quantity,price,status
+101,Mira,2026-01-04,Notebook,2,150,Paid
+101,Mira,2026-01-04,Pen set,1,100,Paid
+102,Dev,2026-02-12,Lamp,1,599.50,Paid
+103,Ravi,2026-02-16,Planner,3,250,Cancelled
