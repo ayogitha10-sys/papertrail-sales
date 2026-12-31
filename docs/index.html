@@ -6,11 +6,28 @@ button,select,input,.btn{font:inherit;border:1px solid #ccd9d4;background:white;
 h2{font-size:19px;margin:0;letter-spacing:-.5px}.bar{margin-top:18px;font-size:14px;overflow-wrap:anywhere}.track{background:#eff3ed;border-radius:7px;height:10px;margin-top:6px}.track div{height:100%;background:#238569;border-radius:7px}.track:nth-child(2) div{background:#edaa47}#bars{max-height:305px;overflow:auto;padding-right:6px}#insight{padding:12px;background:#f2f7ee;border-radius:10px;margin-top:18px;font-size:14px;overflow-wrap:anywhere}
 .scroll{overflow:auto;max-height:290px;margin:15px 0}table{border-collapse:collapse;width:100%;text-align:right;white-space:nowrap;font-size:14px}td,th{padding:10px;border-bottom:1px solid #e6eee7}th{position:sticky;top:0;background:#eff5f0;text-transform:capitalize}td:first-child,th:first-child{text-align:left}tr:hover{background:#f6faf5}details{margin:12px 0;padding:15px 20px}summary{cursor:pointer;font-weight:600}pre{overflow:auto;background:#113b34;color:#d6f7de;padding:18px;border-radius:12px}a{color:#09654d}dialog{border:0;border-radius:20px;color:inherit;width:min(520px,94%);padding:26px}dialog::backdrop{background:#0a2726aa}input{width:100%;margin:14px 0;cursor:text}input[type=file]{cursor:pointer;background:#f1f8f1;border:2px dashed #7ca992}#error{color:#a92820}#status{padding:16px 0}.row>div{min-width:0}select{max-width:100%}
 @media(max-width:800px){.cards{grid-template-columns:1fr 1fr;gap:9px}.grid{grid-template-columns:100%}article,header{padding:16px}.cards article{padding:12px}.cards i{display:none}header{background:#103c35}nav button{padding:8px}nav strong{font-size:22px}}
+
+nav>div{display:flex;flex-wrap:wrap;gap:7px}
+#tools{margin:14px 0;padding:12px 16px;background:#e6efe8;border-radius:14px}
+#tools button{padding:7px 11px}
+#ledger{width:min(920px,96%)}dialog{max-height:92dvh}
+#editor label{display:block;font-size:14px;font-weight:600;min-width:0}
+#editor input,#editor select{margin:4px 0 10px;display:block;width:100%;min-width:0;font-size:16px;padding:8px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#editor input[type=checkbox]{width:auto;display:inline}
+#problem,.danger{color:#a52a2a}#problem:empty{display:none}
+#lineList{max-height:49vh;overflow:auto}
+.line{padding:12px 0;border-top:1px solid #dae5dc;overflow-wrap:anywhere}
+.line button{padding:6px 10px}
+#notice{color:#135940;font-weight:600}
+@media(max-width:550px){nav>div{width:100%}nav button{flex:auto;font-size:13px}dialog{padding:15px}#editor input,#editor select{padding:5px}#editor{width:96%}}
 </style>
-<main><nav><strong><span>↗</span>Papertrail</strong><div><button id=reset hidden>Use demo</button> <button class=primary id=upload disabled>↑ Upload CSV</button></div></nav>
+<main><nav><strong><span>↗</span>Papertrail</strong><div><button id=reset hidden>Use demo</button> <button class=primary id=add disabled>+ Add sale</button><button id=upload disabled>↑ Upload CSV</button></div></nav>
 <header><div><small>STORE ANALYTICS &nbsp; / &nbsp; INR</small><h1>Sales overview</h1><div id=source>Demo stationery shop · Paid orders only</div></div><select id=period aria-label="Sales period" disabled><option>All months</option></select></header>
 <div id=status role=status>Starting Python and SQLite in your browser…</div>
-<section id=dashboard hidden><div class=cards id=cards></div>
+<section id=dashboard hidden><div id=tools class=row><div><b id=lineCount></b><br><small>Session only · Save a copy before refreshing.</small></div>
+<div><button id=manage>Manage sales</button> <button id=backup>Save all as CSV</button></div></div>
+<div id=notice role=status></div><div class=cards id=cards></div>
 <div class=grid><article><div class=row><h2>Product mix</h2><select id=measure aria-label="Product measure"><option>Revenue</option><option>Units</option></select></div><div id=bars></div><div id=insight></div></article>
 <article><div class=row><h2>Sales explorer</h2><select id=report aria-label=Report><option>Products</option><option>Customers</option><option>Above average</option><option>Order lines</option><option>Monthly</option></select></div>
 <input type=search id=search placeholder="Search this table…" aria-label="Search this table">
@@ -18,9 +35,26 @@ h2{font-size:19px;margin:0;letter-spacing:-.5px}.bar{margin-top:18px;font-size:1
 <details><summary>How did we calculate this? &nbsp; / &nbsp; View SQL</summary><p>Sales includes one line per product per paid order. Receipts groups lines by order ID. The average divides revenue by paid orders. Buyers are distinct customer labels. Money is stored in paise and displayed in rupees. Search filters only the table and its export.</p><pre id=sql></pre></details>
 <details><summary>Practice question &nbsp; / &nbsp; Counting orders</summary><p>One receipt contains two notebooks and one pen set. How many orders is that?</p><div id=quiz><button>1</button> <button>2</button> <button>3</button></div><p id=answer role=status></p></details></section>
 <div class=row><small>Private by design · Files stay in this browser. Refresh to clear.</small><a download href="template.csv">Download sample CSV</a></div>
-<dialog id=modal><div class=row><h2>Analyse your sales</h2><button id=close>Close</button></div><p>Choose a UTF-8 CSV exported from Excel or Sheets. Use one row per product per order. <a href=template.csv download>Get the template</a></p>
+<dialog id=ledger><div class=row><h2>Manage sales</h2><button id=done>Done</button></div>
+<small>All months · Includes cancelled orders · One line per product</small>
+<input type=search id=find placeholder="Find an order, customer or product" aria-label="Find sales">
+<div id=lineList></div><div class=row><button id=prev>Previous</button><small id=pageNo></small><button id=next>Next</button></div></dialog>
+<dialog id=editor><form id=saleForm><h2 id=heading>Add sale</h2>
+<p id=hint class=muted></p>
+<label id=startFresh><input type=checkbox id=fresh checked> Start with my own data instead of the demo</label>
+<div class=pair><label>Order ID<input id=oid required inputmode=numeric maxlength=15></label>
+<label>Date<input id=day type=date required></label></div>
+<label>Customer<input id=buyer maxlength=100 required placeholder="Customer name or ID"></label>
+<label>Product<input id=item maxlength=100 required placeholder="Product name"></label>
+<div class=pair><label>Quantity<input id=qty type=number min=1 max=9999 required></label>
+<label>Unit price (₹)<input id=price type=number min=0 max=9999999.99 step=.01 required></label></div>
+<div class=pair><label>Status<select id=payment><option>Paid</option><option>Cancelled</option></select></label><label>Line total<br><strong id=amount></strong></label></div>
+<p id=problem role=alert></p><div class=row><button type=button id=cancel>Cancel</button><button class=primary id=save>Save sale</button></div>
+</form></dialog>
+<dialog id=modal><div class=row><h2>Analyse your sales</h2><button id=close>Close</button></div><p>A valid upload replaces the current sales. Choose a UTF-8 CSV exported from Excel or Sheets. Use one row per product per order. <a href=template.csv download>Get the template</a></p>
 <b>order_id, customer, date, product, quantity, price, status</b>
 <p class=muted>Use positive numeric IDs, unique customer labels, YYYY-MM-DD dates, whole quantities and unit prices in INR. Status is Paid or Cancelled. Omitting the status column counts all rows as paid. Extra columns are ignored.</p>
 <input id=file type=file accept=".csv,text/csv" aria-label="Sales CSV"><small>Up to 2 MB and 10,000 sales rows. Use anonymous labels.</small><p id=error role=alert></p><button id=apply class=primary>Analyse file</button></dialog></main>
-<script src="runtime/pyodide.js"></script><script src="main.js"></script></html>
+<script src="runtime/pyodide.js"></script><script src="main.js?v=4b"></script></html>
+
 
